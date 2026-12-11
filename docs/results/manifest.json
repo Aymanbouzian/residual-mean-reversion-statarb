@@ -1,0 +1,119 @@
+{
+  "created_utc": "2026-12-11T11:41:52.577409+00:00",
+  "commit": "be7df468c003850c095b70fb9d7e998bf70038bb",
+  "working_tree_dirty": false,
+  "source_sha256": "14e2cf71e4e605679be615e05f45cc5e307697ccb19048fd210b9fde50f9dbaa",
+  "settings": {
+    "pair": [
+      "SMH",
+      "SOXX"
+    ],
+    "stocks": [
+      "AMD",
+      "INTC",
+      "NVDA",
+      "QCOM",
+      "TXN"
+    ],
+    "factors": [
+      "SPY",
+      "SOXX"
+    ],
+    "benchmark": "SPY",
+    "train": 252,
+    "refit": 63,
+    "state_window": 10,
+    "z_window": 60,
+    "components": 1,
+    "entry_z": 1.5,
+    "exit_z": 0.35,
+    "gross_limit": 1.0,
+    "name_limit": 0.45,
+    "long_only": false,
+    "blocked_shorts": [],
+    "initial_cash": 100000,
+    "fee_bps": 1.0,
+    "slippage_bps": 2.0,
+    "borrow_bps": 100.0,
+    "financing_bps": 300.0
+  },
+  "modes": [
+    "pair",
+    "factor",
+    "pca"
+  ],
+  "source": {
+    "kind": "Yahoo Finance chart API",
+    "filename": "semiconductors_2015_2024.csv",
+    "sha256": "8cce2746f16fd6fafa7977af77bb656aeb9360ee49684b8df12d1a008e4469ba",
+    "adjustment": "split/dividend-adjusted closes supplied by user",
+    "field": "indicators.adjclose",
+    "interval": "1d",
+    "retrieved_utc": "2026-12-10T17:46:42.868592+00:00",
+    "requested_start": "2015-01-01",
+    "requested_end": "2024-12-31",
+    "quality_at_download": {
+      "input_rows": 2516,
+      "aligned_rows": 2516,
+      "trimmed_rows": 0,
+      "input_was_sorted": true,
+      "start": "2015-01-02",
+      "end": "2024-12-31",
+      "missing_before_alignment": {
+        "SPY": 0,
+        "SMH": 0,
+        "SOXX": 0,
+        "AMD": 0,
+        "INTC": 0,
+        "NVDA": 0,
+        "QCOM": 0,
+        "TXN": 0
+      },
+      "max_calendar_gap_days": 4
+    },
+    "symbols": [
+      "SPY",
+      "SMH",
+      "SOXX",
+      "AMD",
+      "INTC",
+      "NVDA",
+      "QCOM",
+      "TXN"
+    ]
+  },
+  "data_quality": {
+    "input_rows": 2516,
+    "aligned_rows": 2516,
+    "trimmed_rows": 0,
+    "input_was_sorted": true,
+    "start": "2015-01-02",
+    "end": "2024-12-31",
+    "missing_before_alignment": {
+      "SPY": 0,
+      "SMH": 0,
+      "SOXX": 0,
+      "AMD": 0,
+      "INTC": 0,
+      "NVDA": 0,
+      "QCOM": 0,
+      "TXN": 0
+    },
+    "max_calendar_gap_days": 4
+  },
+  "output": "backtests/semiconductors-2015-2024",
+  "python": "3.12.16",
+  "packages": {
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "scipy": "1.15.3",
+    "statsmodels": "0.14.5",
+    "matplotlib": "3.10.8"
+  },
+  "environment": "native Python",
+  "oos_start": "2016-01-05",
+  "oos_end": "2024-12-31",
+  "financing": "ACT/365 on beginning short notional and cash debit; zero cash yield/rebate",
+  "execution": "signal at close t, share order fixed at t, fill at close t+1, terminal liquidation",
+  "sharpe": "daily net returns; risk-free rate 0; sample std; 252 sessions"
+}
