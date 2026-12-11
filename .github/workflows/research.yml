@@ -1,0 +1,28 @@
+name: Research checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      MPLBACKEND: Agg
+      OPENBLAS_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+      - name: Execute research notebooks on the offline example
+        run: jupyter nbconvert --to notebook --execute research/*.ipynb --output-dir=build/notebooks
+      - name: Build and exercise the research image
+        run: |
+          docker build --build-arg GIT_COMMIT="$GITHUB_SHA" -t residual-statarb:1 .
+          docker run --rm -v "$RUNNER_TEMP/results:/app/backtests" residual-statarb:1 demo --rows 400 --out backtests/check
+          test -s "$RUNNER_TEMP/results/check/summary.csv"

@@ -1,0 +1,8 @@
+*
+!requirements.txt
+!run.py
+!src
+!src/**
+!algorithms
+!algorithms/**
+**/__pycache__
