@@ -9,3 +9,5 @@ data/
 backtests/
 *.key
 *.pem
+.pytest_cache/
+build/
