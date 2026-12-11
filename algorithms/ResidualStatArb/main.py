@@ -7,7 +7,7 @@ from AlgorithmImports import (AccountType, BrokerageName, CashAmount, ConstantRi
                               ConstantSlippageModel,
                               DataNormalizationMode, FeeModel, OrderFee, OrderStatus,
                               QCAlgorithm, Resolution)
-from strategy import Config, WalkForward
+from strategy import Config, WalkForward, limit_cash_purchases
 
 
 class NotionalFee(FeeModel):
@@ -46,6 +46,7 @@ class ResidualStatArb(QCAlgorithm):
         self.set_benchmark(cfg.benchmark)
         self._previous_date = None
         self._short_value = self._debit = self._carry_paid = 0.0
+        self._cash_rejections = 0
         self.log(f"Backtest {mode} | {start} to {self._last} | LEAN US equity adjusted daily | "
                  f"revision={self.get_parameter('source-revision')} | {cfg}")
 
@@ -87,6 +88,9 @@ class ResidualStatArb(QCAlgorithm):
         nav = float(self.portfolio.total_portfolio_value)
         desired = np.trunc(target * nav / prices)
         orders = desired - shares
+        if self._cfg.long_only:
+            cost_rate = (self._cfg.fee_bps + self._cfg.slippage_bps) / 10_000
+            orders = limit_cash_purchases(orders, prices, float(cashbook.amount), cost_rate)
         # Submit reductions first. LEAN enforces lot sizes, margin and brokerage buying power.
         for j in sorted(range(len(orders)), key=lambda i: abs(desired[i]) - abs(shares[i])):
             quantity = int(orders[j])
@@ -95,12 +99,22 @@ class ResidualStatArb(QCAlgorithm):
                                            tag=f"signal {today}, fold {decision.fold}")
 
     def on_order_event(self, event):
-        if event.status in (OrderStatus.INVALID, OrderStatus.CANCELED):
-            raise ValueError(f"Order {event.order_id} {event.status}: {event.message}")
+        if event.status not in (OrderStatus.INVALID, OrderStatus.CANCELED):
+            return
+        if self._cfg.long_only and event.status == OrderStatus.INVALID:
+            order = self.transactions.get_order_by_id(event.order_id)
+            if order is not None and order.quantity > 0 and "insufficient buying power" in event.message.lower():
+                # A gap at the next auction can exhaust cash. Keep the actual holdings and
+                # recompute the target on the next signal. Sells and other errors stay visible.
+                self._cash_rejections += 1
+                self.log(f"Cash purchase skipped: {event.message}")
+                return
+        raise ValueError(f"Order {event.order_id} {event.status}: {event.message}")
 
     def on_end_of_algorithm(self):
         if self._model.count < 3:
             raise ValueError("Insufficient complete daily data for the training and execution windows")
         if any(self.portfolio[s.symbol].invested for s in self._assets):
             raise ValueError("Last-session liquidation did not complete; verify end-date data")
-        self.log(f"Completed {self._model.count} signal sessions; modeled carry USD {self._carry_paid:.2f}")
+        self.log(f"Completed {self._model.count} signal sessions, modeled carry USD "
+                 f"{self._carry_paid:.2f}, cash purchases skipped {self._cash_rejections}")

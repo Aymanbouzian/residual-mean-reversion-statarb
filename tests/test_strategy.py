@@ -108,3 +108,13 @@ def test_flat_prices_produce_no_orders(mode):
     assert not decision.fit.valid
     assert np.isnan(decision.z).all()
     np.testing.assert_allclose(decision.target, 0)
+
+
+def test_lean_cash_buys_use_only_settled_cash_and_account_for_charges():
+    from src.strategy import limit_cash_purchases
+    orders = np.array([-2, 3, 5])
+    prices = np.array([200.0, 10.0, 20.0])
+    np.testing.assert_array_equal(limit_cash_purchases(orders, prices, 70, 0.001), [-2, 1, 2])
+    np.testing.assert_array_equal(limit_cash_purchases(orders, prices, 130, 0.001), [-2, 2, 4])
+    np.testing.assert_array_equal(limit_cash_purchases(orders, prices, 0, 0.001), [-2, 0, 0])
+    np.testing.assert_array_equal(orders, [-2, 3, 5])

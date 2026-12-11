@@ -180,6 +180,17 @@ def portfolio(fit, side, symbols, cfg):
     return w
 
 
+def limit_cash_purchases(orders, prices, settled_cash, cost_rate):
+    """Cap whole-share buy orders using settled cash known at the signal close."""
+    buy = orders > 0
+    cost = orders[buy] @ prices[buy] * (1 + cost_rate)
+    available = max(settled_cash, 0)
+    if cost > available:
+        orders = orders.copy()
+        orders[buy] = np.floor(orders[buy] * available / cost)
+    return orders
+
+
 @dataclass
 class Decision:
     fold: int
