@@ -1,6 +1,7 @@
 *
 !requirements.txt
 !run.py
+!docs/results/manifest.json
 !src
 !src/**
 !algorithms
