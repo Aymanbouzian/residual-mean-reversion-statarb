@@ -24,7 +24,28 @@ Debit financing was zero in these three runs. The assumed cost schedule was 1 bp
 
 ## Did the residual reverse?
 
-For AMD, the average next tradable residual return following the lowest entry region was −0.216%. Following the highest entry region it was +0.415%. That difference of about −63 basis points goes against the proposed buy-low, sell-high trade. Across all five stocks the factor model’s score-to-forward-return rank correlations ranged from +0.011 to +0.036. The forecast labels use the close after entry through the next close. [Per-stock forward-return evidence](results/factor-reversal.csv)
+For each stock I compared the next tradable residual log return after a low score (z ≤ −1.5) with that after a high score (z ≥ +1.5). A signal at close *t* first trades at close *t+1*. Its forward return runs from that close through close *t+2*. Each stock had 2,261 complete observations. Consecutive qualifying days can describe a single position.
+
+AMD’s mean was −0.216% after low scores and +0.415% after high scores. The gap of −63.2 basis points goes against the predicted rebound. Across all five stocks, the score-to-forward-return rank correlations ranged from +0.011 to +0.036. [Per-stock means and counts](results/factor-reversal.csv)
+
+![Low minus high forward residual returns. AMD has the largest negative gap. The other four stocks have monthly intervals spanning zero.](results/factor-reversal.png)
+
+### How much does AMD matter?
+
+I first computed each stock’s low-minus-high gap and then gave each stock equal weight. I excluded AMD as a sensitivity check after observing its large negative estimate. The difference between the two rows measures the influence of AMD on the forecast comparison. It does not measure AMD’s contribution to portfolio losses.
+
+| Sample | Gap (bp) | 95% interval using months (bp) | 95% interval using quarters (bp) |
+| --- | ---: | ---: | ---: |
+| All five stocks | −17.21 | [−31.93, −1.06] | [−31.50, +0.10] |
+| Excluding AMD | −5.72 | [−19.92, +10.58] | [−19.48, +10.59] |
+
+I resampled 108 calendar months with replacement 50,000 times, then repeated the procedure with 36 calendar quarters. Each draw used the same blocks for all stocks. Within each group I divided the sum of forward returns by the number of observations in the draw. The intervals use the 2.5th and 97.5th percentiles of the resulting estimates. The notebook uses NumPy’s default random generator with seed 42 for each block length.
+
+The estimates show little support for a consistent rebound. The full basket’s monthly interval narrowly excludes zero, while its quarterly interval includes zero. Longer blocks preserve longer stretches of dependence but leave fewer distinct blocks. These pointwise intervals condition on the fitted models and fixed stock selection. They omit dependence across block boundaries and do not adjust for testing multiple stocks.
+
+[Reproduce the analysis offline](../research/04_reversal_evidence.ipynb) · [Monthly counts and sums](results/factor-monthly.csv) · [All interval estimates](results/factor-intervals.csv)
+
+### ETF pair stability
 
 The preselected ETF pair had training hedge estimates between 0.83 and 1.30. None of its 36 training windows rejected the Engle–Granger null of no cointegration at the 5% level. These windows overlap. The pair’s small price loss and repeated two-leg trading costs explain most of the final $6,858 loss. [Pair fit history](results/pair-fits.csv)
 
@@ -42,6 +63,14 @@ The cash-only variant buys oversold stocks or the first ETF leg and carries no h
 
 ## Reproduce this snapshot
 
-Use the download and backtest commands in the [run guide](../README.md#run-the-project). The Yahoo Finance snapshot was retrieved on December 10, 2026. The adjusted-close CSV SHA-256 was `8cce2746f16fd6fafa7977af77bb656aeb9360ee49684b8df12d1a008e4469ba`. The LEAN replay used the same download. Code revision `be7df468c003850c095b70fb9d7e998bf70038bb` produced these results. The reference execution ran the official LEAN binaries directly on .NET 10 with local data. The repository also provides the Docker command for the same pinned engine.
+The original [run manifest](results/manifest.json) records bundle commit `be7df468c003850c095b70fb9d7e998bf70038bb`. Its [matching GitHub revision](https://github.com/Aymanbouzian/residual-mean-reversion-statarb/tree/d14974b42a3e7552ceabba069220764ebd73fcb0) has the same Git tree, `750bebaceb07c787f88536f6850947341591b506`. The commit IDs changed when the project was imported.
+
+The Yahoo Finance snapshot was retrieved on December 10, 2026. The adjusted-close CSV SHA-256 was `8cce2746f16fd6fafa7977af77bb656aeb9360ee49684b8df12d1a008e4469ba`. On the current branch, run the following from the project root with the Python environment active.
+
+```bash
+python run.py verify --prices data/semiconductors_2015_2024.csv
+```
+
+The command compares the file’s exact bytes with the archived fingerprint. A fresh download can differ if the vendor revises its series. The [run guide](../README.md#historical-backtest) includes download, simulation and notebook instructions. The LEAN replay used the same download and ran the official binaries directly on .NET 10 with local data. The repository also provides the Docker command for the same pinned engine.
 
 This study uses a fixed set of surviving semiconductor companies. Short availability and borrow fees are assumptions. Changes in universe, execution timing or thresholds define new experiments. [Strategy and evaluation protocol](methodology.md)

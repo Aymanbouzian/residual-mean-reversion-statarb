@@ -9,7 +9,7 @@ import pytest
 
 from src.cli import main
 from src.lean import stage_lean
-from src.data import read_prices, validate_panel, yahoo_bars
+from src.data import file_hash, read_prices, validate_panel, yahoo_bars
 from src.strategy import Config
 
 
@@ -35,6 +35,25 @@ def test_bad_inputs_fail_clearly(tmp_path, content, match):
     path.write_text(content)
     with pytest.raises(ValueError, match=match):
         read_prices(path, ["A"])
+
+
+def test_verify_checks_published_hash_even_if_local_metadata_matches(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr("src.cli.ROOT", tmp_path)
+    prices = tmp_path / "prices.csv"
+    prices.write_bytes(b"Date,A\n2020-01-01,1\n")
+    manifest = tmp_path / "docs/results/manifest.json"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text(json.dumps({"source": {"sha256": file_hash(prices)}}))
+    command = ["verify", "--prices", str(prices)]
+    main(command)
+    assert file_hash(prices) in capsys.readouterr().out
+
+    prices.write_bytes(b"Date,A\n2020-01-01,2\n")
+    prices.with_suffix(".source.json").write_text(json.dumps({"sha256": file_hash(prices)}))
+    with pytest.raises(SystemExit) as error:
+        main(command)
+    assert error.value.code == 2
+    assert "differs from the published price CSV" in capsys.readouterr().err
 
 
 def test_vendor_adapter_selects_adjusted_closes_and_includes_end(monkeypatch):

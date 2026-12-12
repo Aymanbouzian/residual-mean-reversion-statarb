@@ -3,10 +3,12 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .data import download_prices, read_prices, synthetic_prices, validate_panel
+from .data import download_prices, file_hash, read_prices, synthetic_prices, validate_panel
 from .lean import lean_backtest, stage_lean
-from .report import run_report
+from .report import ROOT, run_report
 from .strategy import Config, MODES
+
+DEFAULT_PRICES = Path("data/semiconductors_2015_2024.csv")
 
 
 def parser():
@@ -17,6 +19,8 @@ def parser():
     demo.add_argument("--seed", type=int, default=7)
     real = commands.add_parser("backtest", help="test a CSV of daily adjusted closes")
     real.add_argument("--prices", type=Path, required=True)
+    verify = commands.add_parser("verify", help="compare a price CSV with the published backtest fingerprint")
+    verify.add_argument("--prices", type=Path, default=DEFAULT_PRICES, help="price CSV (default: %(default)s)")
     acquire = commands.add_parser("download", help="save adjusted closes and a dated source manifest")
     lean = commands.add_parser("lean-project", help="assemble a self-contained QuantConnect project")
     lean.add_argument("--out", type=Path, required=True)
@@ -30,7 +34,7 @@ def parser():
         sub.add_argument("--end", default="2024-12-31")
     acquire.add_argument("--lean-data", type=Path,
                          help="also export adjusted daily OHLCV to a new LEAN data directory")
-    acquire.add_argument("--out", type=Path, default=Path("data/semiconductors_2015_2024.csv"))
+    acquire.add_argument("--out", type=Path, default=DEFAULT_PRICES)
     for sub in (demo, real):
         sub.add_argument("--out", type=Path, help="new directory (default: dated directory under backtests)")
         sub.add_argument("--strategy", choices=(*MODES, "all"), default="all")
@@ -47,6 +51,17 @@ def main(argv=None):
     app = parser()
     args = app.parse_args(argv)
     try:
+        if args.command == "verify":
+            manifest = ROOT / "docs/results/manifest.json"
+            expected = json.loads(manifest.read_text(encoding="utf-8"))["source"]["sha256"]
+            actual = file_hash(args.prices)
+            if actual != expected:
+                raise ValueError(
+                    f"{args.prices} differs from the published price CSV.\n"
+                    f"Expected SHA-256 {expected}\nReceived SHA-256 {actual}"
+                )
+            print(f"{args.prices} matches the published price CSV. SHA-256 {actual}")
+            return
         settings = json.loads(args.config.read_text(encoding="utf-8")) if args.config else {}
         if getattr(args, "long_only", False):
             settings["long_only"] = True
