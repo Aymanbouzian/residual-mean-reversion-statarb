@@ -65,11 +65,16 @@ def test_orders_are_sized_at_signal_close_and_first_earn_two_closes_later():
 def test_future_price_edits_leave_past_positions_and_equity_identical(mode):
     prices = synthetic_prices(CFG, 160)
     altered = prices.copy()
-    altered.iloc[103:, 1] *= np.linspace(1.4, 2.0, len(altered) - 103)
+    ticker = CFG.pair[0] if mode == "pair" else CFG.stocks[0]
+    future = prices.index[103:]
+    altered.loc[future, ticker] *= np.linspace(1.4, 2.0, len(future))
     a, b = backtest(prices, mode, CFG), backtest(altered, mode, CFG)
     stop = prices.index[102]
     pd.testing.assert_frame_equal(a.weights.loc[:stop], b.weights.loc[:stop])
     pd.testing.assert_frame_equal(a.daily.loc[:stop], b.daily.loc[:stop])
+    pd.testing.assert_frame_equal(a.signals[a.signals.date <= stop], b.signals[b.signals.date <= stop])
+    # Positive control: a shock to an unused column would make the checks above vacuous.
+    assert not a.signals.loc[a.signals.date > stop, "z"].equals(b.signals.loc[b.signals.date > stop, "z"])
     np.testing.assert_allclose(a.daily.nav, a.daily.prior_nav + a.daily.gross_pnl -
                                a.daily[["fees", "slippage", "borrow", "financing"]].sum(axis=1))
     assert (a.trades.signal_date < a.trades.date).all()
