@@ -95,6 +95,29 @@ docker build --build-arg "GIT_COMMIT=$(git rev-parse HEAD)" -t residual-statarb:
 docker run --rm -v "${PWD}/backtests:/app/backtests" residual-statarb:1 demo
 ```
 
+### Python and LEAN parity
+
+The `lean-parity` CI job runs the three hedged strategies on identical seeded US daily bars.
+It checks submission and execution dates, tickers, signed quantities, fill prices including
+slippage, commissions, every closing NAV and final equity. LEAN's equity chart reports
+four decimal places, so the daily comparison allows $0.0001 of absolute error.
+
+For this check only, Python truncates share targets at the signal close and both engines
+use four-decimal prices. The published fractional-share backtests are unchanged.
+Cash-only runs have different settlement and order rejection rules and are excluded.
+
+To run with Docker locally after installing the test dependencies, use PowerShell.
+
+```powershell
+$env:LEAN_PARITY = "1"
+.\.venv\Scripts\python.exe -m pytest -q tests/test_lean_parity.py
+```
+
+Without `LEAN_PARITY=1`, pytest skips the three integration cases. CI sets it and uses
+`LEAN_HOME` to run the pinned image's launcher directly with .NET 10 and Python 3.11.
+The [CI setup script](.github/lean-runtime.sh) verifies the required image layers by
+SHA-256. The tests use synthetic prices and require no market-data account.
+
 ## Reference
 
 I adapted the ETF and principal component approaches from Avellaneda and Lee, [*Statistical Arbitrage in the U.S. Equities Market*](https://math.nyu.edu/inmemoriam/avellaneda/AvellanedaLeeStatArb20090616.pdf). The [methodology](docs/methodology.md) describes the ten-session signal, small universe, walk-forward training and execution assumptions used here.

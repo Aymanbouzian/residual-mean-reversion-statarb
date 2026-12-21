@@ -59,7 +59,8 @@ class Run:
     fits: dict
 
 
-def backtest(prices, mode, cfg):
+def backtest(prices, mode, cfg, *, whole_share_targets=False):
+    """Use fractional targets by default, or truncate at signal time for LEAN parity."""
     symbols = cfg.symbols((mode,))
     panel = prices.loc[:, list(symbols)]
     dates = panel.index
@@ -98,6 +99,8 @@ def backtest(prices, mode, cfg):
         # Published targets are for the following close. The last scheduled order is flat.
         target = decision.target if i < len(panel) - 2 else np.zeros_like(desired)
         desired = target * book.nav / current
+        if whole_share_targets:
+            desired = np.trunc(desired)
         info.update(date=day, fold=decision.fold)
         rows.append(info)
         weights.append([day, *actual, *target])
